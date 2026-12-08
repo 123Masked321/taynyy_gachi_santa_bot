@@ -225,7 +225,7 @@ async def enter_money_game(message: Message, state: FSMContext) -> None:
         return
 
     await state.update_data(name=name)
-    await message.answer("💰 Какой бюджет подарка? Например: «1000 ₽» или «до 2000»")
+    await message.answer("💰 Какой бюджет подарка? Напиши как удобно, например: «300» или «до 50$»")
     await state.set_state(NewGame.processing_money)
 
 

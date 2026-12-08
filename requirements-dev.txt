@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest
+pytest-asyncio
+aiosqlite
+black==25.12.0
+ruff==0.14.10
+mypy==1.19.1

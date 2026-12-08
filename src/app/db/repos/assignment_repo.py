@@ -51,3 +51,12 @@ class AssignmentRepo:
         )
         res = await self.session.execute(stmt)
         return res.scalar_one_or_none()
+
+    async def get_giver_player(self, game_id: int, receiver_player_id: int) -> Player | None:
+        stmt = (
+            select(Player)
+            .join(Assignment, Assignment.giver_id == Player.id)
+            .where(Assignment.game_id == game_id, Assignment.receiver_id == receiver_player_id)
+        )
+        res = await self.session.execute(stmt)
+        return res.scalar_one_or_none()

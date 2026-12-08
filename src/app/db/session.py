@@ -6,7 +6,10 @@ from src.app.settings import settings
 
 engine = create_async_engine(
     settings.DB_URL,
-    echo=False
+    echo=False,
+    # Проверять соединение перед выдачей из пула: после рестарта Postgres
+    # иначе первый запрос падает на «мёртвом» соединении.
+    pool_pre_ping=True,
 )
 
 AsyncSessionLocal = async_sessionmaker(

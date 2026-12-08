@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Mapped, relationship, mapped_column, DeclarativeBase
-from sqlalchemy import ForeignKey, UniqueConstraint, CheckConstraint, BigInteger
+from sqlalchemy import ForeignKey, UniqueConstraint, CheckConstraint, BigInteger, Text
 
 
 class Base(DeclarativeBase):
@@ -12,6 +12,7 @@ class Game(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(nullable=False)
     money: Mapped[str] = mapped_column(nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
     code: Mapped[str] = mapped_column(unique=True, nullable=False, index=True)
     status: Mapped[str] = mapped_column(nullable=False)
     owner_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
@@ -49,3 +50,13 @@ class Assignment(Base):
     game_id: Mapped[int] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), nullable=False)
     giver_id: Mapped[int] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), nullable=False)
     receiver_id: Mapped[int] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), nullable=False)
+
+
+class Wish(Base):
+    __tablename__ = 'wishes'
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[int] = mapped_column(
+        ForeignKey("players.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    text: Mapped[str] = mapped_column(Text, nullable=False)

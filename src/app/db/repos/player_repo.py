@@ -36,6 +36,19 @@ class PlayerRepo:
         )
         return res.scalar_one_or_none()
 
+    async def remove_players(self, game_id: int, player_ids: list[int]) -> list[Player]:
+        """Удалить игроков этой игры по id; вернуть удалённых (чужие и отсутствующие id пропускаются)."""
+        if not player_ids:
+            return []
+        res = await self.session.execute(
+            select(Player).where(Player.game_id == game_id, Player.id.in_(player_ids))
+        )
+        players = list(res.scalars().all())
+        if players:
+            await self.session.execute(delete(Player).where(Player.id.in_([p.id for p in players])))
+            await self.session.commit()
+        return players
+
     async def remove_participant(self, game_id: int, tg_id: int) -> bool:
         res = await self.session.execute(
             delete(Player).where(Player.game_id == game_id, Player.tg_id == tg_id)

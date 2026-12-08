@@ -11,9 +11,12 @@ class GameRepo:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def create_game(self, name: str, money: str, code: str, owner_id: int) -> Game:
+    async def create_game(
+        self, name: str, money: str, code: str, owner_id: int, description: str | None = None
+    ) -> Game:
         game = Game(
             owner_id=owner_id,
+            description=description,
             code=code,
             name=name,
             money=money,
@@ -39,6 +42,10 @@ class GameRepo:
     async def get_money_by_id(self, game_id: int) -> str | None:
         res = await self.session.execute(select(Game.money).where(Game.id == game_id))
         return res.scalar_one_or_none()
+
+    async def set_description(self, game_id: int, description: str | None) -> None:
+        await self.session.execute(update(Game).where(Game.id == game_id).values(description=description))
+        await self.session.commit()
 
     async def set_game_status(self, game_id: int, status: str) -> None:
         await self.session.execute(

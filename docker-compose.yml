@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:?задай DB_USER в .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?задай DB_PASSWORD в .env}
+      POSTGRES_DB: ${DB_NAME:?задай DB_NAME в .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  bot:
+    build: .
+    restart: unless-stopped
+    environment:
+      TOKEN: ${TOKEN:?задай TOKEN в .env}
+      DB_USER: ${DB_USER:?задай DB_USER в .env}
+      DB_PASSWORD: ${DB_PASSWORD:?задай DB_PASSWORD в .env}
+      DB_NAME: ${DB_NAME:?задай DB_NAME в .env}
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -72,7 +72,7 @@ def kb_callbacks(**kwargs) -> list[str]:
 
 def test_game_keyboard_owner_only():
     assert kb_callbacks(is_owner=True, is_participant=False, status="open") == [
-        "plist_1", "ojoin_1", "lock_1", "draw_1", "money_1", "desc_1", "drop_1", "games",
+        "plist_1", "invite_1", "ojoin_1", "lock_1", "draw_1", "money_1", "desc_1", "drop_1", "games",
     ]
     assert kb_callbacks(is_owner=True, is_participant=False, status="locked") == [
         "plist_1", "ojoin_1", "unlock_1", "draw_1", "money_1", "desc_1", "drop_1", "games",
@@ -82,7 +82,7 @@ def test_game_keyboard_owner_only():
 
 def test_game_keyboard_participant_only():
     assert kb_callbacks(is_owner=False, is_participant=True, status="open") == [
-        "plist_1", "my_1", "wish_1", "leave_1", "games",
+        "plist_1", "invite_1", "my_1", "wish_1", "leave_1", "games",
     ]
     assert kb_callbacks(is_owner=False, is_participant=True, status="drawn") == [
         "plist_1", "my_1", "wish_1", "games",
@@ -91,7 +91,7 @@ def test_game_keyboard_participant_only():
 
 def test_game_keyboard_owner_participant():
     assert kb_callbacks(is_owner=True, is_participant=True, status="open") == [
-        "plist_1", "my_1", "wish_1", "leave_1", "lock_1", "draw_1", "money_1", "desc_1", "drop_1", "games",
+        "plist_1", "invite_1", "my_1", "wish_1", "leave_1", "lock_1", "draw_1", "money_1", "desc_1", "drop_1", "games",
     ]
     assert buttons(game_keyboard(1, is_owner=True, is_participant=True, status="open"))[-1] == (
         "⬅️ К списку игр", "games",
@@ -228,3 +228,79 @@ def test_owner_budget_button():
         assert budget in buttons(game_keyboard(1, is_owner=True, is_participant=False, status=status))
     assert budget not in buttons(game_keyboard(1, is_owner=True, is_participant=False, status="drawn"))
     assert budget not in buttons(game_keyboard(1, is_owner=False, is_participant=True, status="open"))
+
+
+def test_invite_button_only_while_open():
+    invite = ("📨 Приглашение", "invite_1")
+    for owner, participant in ((True, False), (False, True), (True, True)):
+        assert invite in buttons(game_keyboard(1, is_owner=owner, is_participant=participant, status="open"))
+        for status in ("locked", "drawn"):
+            assert invite not in buttons(game_keyboard(1, is_owner=owner, is_participant=participant, status=status))
+
+
+def test_invite_text():
+    from src.app.bot.messages import invite_text
+
+    text = invite_text("<Офис>", "до 50$", "обмен <28.12>", "https://t.me/b?start=C")
+    assert text.startswith("🎅 Зову тебя в Тайного Санту!\n\n")
+    assert "🎄 <b>&lt;Офис&gt;</b>\n💰 Бюджет: до 50$\n📝 обмен &lt;28.12&gt;" in text
+    assert text.endswith("Жми, чтобы вступить 👇\nhttps://t.me/b?start=C")
+    assert "📝" not in invite_text("Офис", "300", None, "https://t.me/b?start=C")
+
+
+def test_invite_share_url_and_keyboard():
+    from urllib.parse import parse_qs, urlparse
+
+    from src.app.bot.keyboards import invite_keyboard
+    from src.app.bot.messages import INVITE_SHARE_TEXT_LIMIT, invite_share_url
+
+    link = "https://t.me/b?start=C"
+    url = invite_share_url("<Офис>", "300", "о" * 1000, link)
+    assert url.startswith("https://t.me/share/url?")
+    query = parse_qs(urlparse(url).query)
+    assert query["url"] == [link]
+    text = query["text"][0]
+    assert "🎄 <Офис>" in text and "💰 Бюджет: 300" in text and "&lt;" not in text
+    assert len(text) <= INVITE_SHARE_TEXT_LIMIT and "…" in text
+
+    short = parse_qs(urlparse(invite_share_url("Офис", "300", "обмен 28.12", link)).query)["text"][0]
+    assert "📝 обмен 28.12" in short and "…" not in short
+
+    kb = invite_keyboard(url)
+    assert [(b.text, b.url) for row in kb.inline_keyboard for b in row] == [("📤 Отправить друзьям", url)]
+
+
+def test_invite_share_url_worst_case_length():
+    from src.app.bot.messages import invite_share_url
+
+    url = invite_share_url("Н" * 100, "₽" * 100, "о" * 1000, "https://t.me/taynyy_gachi_santa_bot?start=M4CE34SJ")
+    assert len(url) <= 2048
+
+
+def test_invite_share_url_emoji_worst_cases():
+    from urllib.parse import parse_qs, urlparse
+
+    from src.app.bot.messages import invite_share_url
+
+    link = "https://t.me/taynyy_gachi_santa_bot?start=M4CE34SJ"
+    for name, money, desc in (
+        ("Н" * 100, "₽" * 100, "🎁" * 1000),
+        ("🎄" * 100, "💰" * 100, "🎁" * 1000),
+        ("🎄" * 100, "💰" * 100, None),
+    ):
+        url = invite_share_url(name, money, desc, link)
+        assert len(url) <= 2048, (name[:1], desc and desc[:1], len(url))
+        assert parse_qs(urlparse(url).query)["url"] == [link]
+
+
+def test_invite_share_url_spaces_and_arrow():
+    from urllib.parse import parse_qs, urlparse
+
+    from src.app.bot.messages import invite_share_url
+
+    url = invite_share_url("Офис 2026", "до 50$", "обмен 28.12", "https://t.me/b?start=C")
+    assert "+" not in url
+    text = parse_qs(urlparse(url).query)["text"][0]
+    assert "🎄 Офис 2026" in text
+    # Telegram ставит ссылку над текстом — стрелка должна смотреть вверх.
+    assert "👆" in text and "👇" not in text

@@ -38,7 +38,7 @@ async def test_finish_join_shows_empty_wish_screen(session, state):
     assert await state.get_state() == WishInput.waiting.state
     data = await state.get_data()
     assert data["game_id"] == game.id and data["changed_games"] == []
-    assert "Ты участвуешь" in msg.answers[-1] and "🎁 Пока пусто" in msg.answers[-1]
+    assert "Ты в игре" in msg.answers[-1] and "🎁 Пока пусто" in msg.answers[-1]
     assert buttons(msg.markups[-1]) == [("✅ Готово", "wdone"), ("⬅️ К игре", f"wback_{game.id}")]
 
 

@@ -21,7 +21,7 @@ MAX_PLAYER_NAME_LEN = 64
 
 
 def default_name(message: Message) -> str:
-    return (message.from_user.full_name or "Van").strip()[:MAX_PLAYER_NAME_LEN]
+    return (message.from_user.full_name or "Санта").strip()[:MAX_PLAYER_NAME_LEN]
 
 
 async def ask_name_for_join(message: Message, state: FSMContext, code: str, game) -> None:
@@ -128,7 +128,8 @@ async def finish_join(message: Message, state: FSMContext, session: AsyncSession
     await state.set_state(WishInput.waiting)
     await state.update_data(game_id=res.game.id, changed_games=[])
     await message.answer(
-        f"Ты участвуешь в «{escape(res.game.name)}») Жди теперь\n\n"
+        f"✅ Ты в игре «{escape(res.game.name)}»! Когда организатор проведёт жеребьёвку, "
+        f"я тайно пришлю имя твоего получателя 🤫\n\n"
         f"Что хочешь получить?\n{wish_screen_text([])}",
         reply_markup=wish_screen_keyboard([], res.game.id),
     )

@@ -199,7 +199,7 @@ async def owner_join_cb(callback: CallbackQuery, state: FSMContext, session: Asy
     await state.set_state(StartRegistration.waiting_name)
     await state.update_data(owner_game_id=dto.id)
     await callback.answer()
-    default = (callback.from_user.full_name or "Van").strip()
+    default = (callback.from_user.full_name or "Санта").strip()
     await callback.message.answer(
         f"Вступаешь в «{escape(dto.name)}»\n\n"
         f"Введи как ты будешь подписан:\n"
@@ -213,7 +213,7 @@ async def owner_join_cb(callback: CallbackQuery, state: FSMContext, session: Asy
 async def enter_name_game(message: Message, state: FSMContext, session: AsyncSession) -> None:
     await finish_wish_session(message, state, session)
     await state.clear()
-    await message.answer('Введи имя игры, leatherman:')
+    await message.answer("🎄 Как назовём игру? Например: «Офис 2026» или «Семья»")
     await state.set_state(NewGame.processing_name)
 
 
@@ -225,7 +225,7 @@ async def enter_money_game(message: Message, state: FSMContext) -> None:
         return
 
     await state.update_data(name=name)
-    await message.answer('Приблизительная цена подарков для гоев:')
+    await message.answer("💰 Какой бюджет подарка? Например: «1000 ₽» или «до 2000»")
     await state.set_state(NewGame.processing_money)
 
 

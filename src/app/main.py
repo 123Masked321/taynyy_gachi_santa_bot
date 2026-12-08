@@ -17,8 +17,8 @@ async def set_commands(bot: Bot):
     commands = [
         BotCommand(command="create", description="Создать игру"),
         BotCommand(command="join", description="Вступить в игру"),
-        BotCommand(command="groups", description="Посмотреть информацию про все группы"),
-        BotCommand(command="start", description="Стартовое сообщение"),
+        BotCommand(command="groups", description="Мои игры"),
+        BotCommand(command="start", description="Начало и список моих игр"),
     ]
     await bot.set_my_commands(commands, BotCommandScopeDefault())
 

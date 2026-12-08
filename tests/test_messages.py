@@ -161,12 +161,12 @@ def test_game_info_with_and_without_description():
     assert "📝" not in without
 
     with_desc = game_info_text(GameInfoDTO(**base, description="обмен <28.12>"), "https://t.me/b?start=C")
-    assert "Цена подарков: <b>1000</b>\n📝 обмен &lt;28.12&gt;" in with_desc
+    assert "Бюджет подарка: <b>1000</b>\n📝 обмен &lt;28.12&gt;" in with_desc
 
 
 def test_draw_dm_contains_description():
     dm = draw_notification_text("Игра", "Ваня", None, "1000", ["лего"], "обмен <28.12>")
-    assert "Приблизительная цена подарка: 1000\n📝 обмен &lt;28.12&gt;" in dm
+    assert "Бюджет подарка: 1000\n📝 обмен &lt;28.12&gt;" in dm
     assert "📝" not in draw_notification_text("Игра", "Ваня", None, "1000", [])
 
 

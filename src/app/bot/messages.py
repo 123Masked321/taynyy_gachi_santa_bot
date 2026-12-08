@@ -14,9 +14,12 @@ STATUS_TITLES = {
 
 def welcome_text() -> str:
     return (
-        "<b>Тайный Гачи Санта</b>\n\n"
-        "Здарова, гои. Да будет лудка!\n"
-        "Сейчас узнаем кто кого будет прогревать\n"
+        "<b>🎅 Тайный Гачи Санта</b>\n\n"
+        "Хо-хо-хо! Я помогу устроить обмен подарками: собери друзей, коллег или семью, "
+        "а кто кому дарит — решу я сам, и никто не узнает раньше времени 🤫\n\n"
+        "✨ /create — создать игру\n"
+        "🔗 Вступить — по ссылке-приглашению или /join КОД\n"
+        "🎁 /groups — твои игры\n"
     )
 
 
@@ -28,16 +31,16 @@ def games_list_text(has_games: bool) -> str:
 
 def game_info_text(dto: GameInfoDTO, invite_link: str) -> str:
     drawn = dto.status == STATUS_DRAWN
-    status_line = "🎲 fisting проведено" if drawn else "⏳ fisting не проведено"
+    status_line = "🎲 Жеребьёвка проведена — подарки в пути!" if drawn else "⏳ Жеребьёвка впереди"
     status_title = STATUS_TITLES.get(dto.status, dto.status)
 
     return (
-        f"<b>{escape(dto.name)}</b>\n"
-        f"Код: <code>{escape(dto.code)}</code>\n"
-        f"Статус: {status_line} ({escape(status_title)})\n"
-        f"Гачистов: <b>{dto.participants}</b>\n"
-        f"Цена подарков: <b>{escape(dto.money)}</b>{description_block(dto.description)}\n"
-        f"Lube: {escape(invite_link)}"
+        f"<b>🎄 {escape(dto.name)}</b>\n"
+        f"🔑 Код: <code>{escape(dto.code)}</code>\n"
+        f"📌 {status_line} ({escape(status_title)})\n"
+        f"👥 Участников: <b>{dto.participants}</b>\n"
+        f"💰 Бюджет подарка: <b>{escape(dto.money)}</b>{description_block(dto.description)}\n"
+        f"🔗 Приглашение: {escape(invite_link)}"
     )
 
 
@@ -45,7 +48,7 @@ def participants_text(players: list[Player]) -> str:
     if not players:
         return "Участников пока нет."
 
-    lines = ["<b>Участники:</b>"]
+    lines = ["<b>👥 Участники:</b>"]
     for i, p in enumerate(players, start=1):
         uname = f"@{escape(p.username)}" if p.username else ""
         lines.append(f"{i}. {escape(p.name)} {uname}".strip())
@@ -95,7 +98,7 @@ def description_prompt_text(current: str | None) -> str:
 
 def _receiver_line(name: str, username: str | None) -> str:
     uname = f" (@{escape(username)})" if username else ""
-    return f"Твой получатель: <b>{escape(name)}</b>{uname}"
+    return f"🎯 Твой получатель: <b>{escape(name)}</b>{uname}"
 
 
 def receiver_text(name: str, username: str | None, wishes: list[str]) -> str:
@@ -113,10 +116,11 @@ def draw_notification_text(
     # Описание отъедает место у списка пожеланий, чтобы сообщение влезло в 4096 символов.
     budget = WISH_RENDER_BUDGET - (len(description) if description else 0)
     return (
-        f"Игра «{escape(game_name)}»\n"
+        f"🎅 Жеребьёвка в игре «{escape(game_name)}» прошла!\n\n"
         f"{_receiver_line(receiver_name, receiver_username)}\n"
-        f"Приблизительная цена подарка: {escape(money)}{description_block(description)}\n"
-        f"{wish_block(wishes, budget)}"
+        f"💰 Бюджет подарка: {escape(money)}{description_block(description)}\n"
+        f"{wish_block(wishes, budget)}\n\n"
+        "Тсс… это секрет, никому не говори 🤫"
     )
 
 

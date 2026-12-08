@@ -39,7 +39,7 @@ async def test_owner_join_name_then_wish_screen(session, state):
     assert player.name == "Босс"
     assert await state.get_state() == WishInput.waiting.state
     assert (await state.get_data())["game_id"] == game.id
-    assert "Ты участвуешь в «Игра»" in msg.answers[-1]
+    assert "Ты в игре «Игра»" in msg.answers[-1]
     assert f"wback_{game.id}" in callbacks(msg.markups[-1])
 
 

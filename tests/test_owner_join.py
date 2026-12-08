@@ -28,6 +28,17 @@ async def test_owner_join_button_asks_name(session, state):
     assert "Введи как ты будешь подписан" in cb.message.answers[-1]
 
 
+async def test_owner_join_prompt_same_intro_as_link_join(session, state):
+    from src.app.services.game_service import GameService
+
+    game = await make_game(session, owner_id=OWNER)
+    await GameService(session).set_description(game.id, OWNER, "обмен 28.12")
+
+    cb = await press_join(session, state, game)
+
+    assert cb.message.answers[-1].startswith("Вступаешь в <b>«Игра»</b>\n📝 обмен 28.12\n\n")
+
+
 async def test_owner_join_name_then_wish_screen(session, state):
     game = await make_game(session, owner_id=OWNER)
     await press_join(session, state, game)

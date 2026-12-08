@@ -89,7 +89,7 @@ def description_block(description: str | None) -> str:
 
 
 def join_intro_text(game_name: str, description: str | None) -> str:
-    return f"Вступаешь в «{escape(game_name)}»{description_block(description)}"
+    return f"Вступаешь в <b>«{escape(game_name)}»</b>{description_block(description)}"
 
 
 def description_prompt_text(current: str | None) -> str:

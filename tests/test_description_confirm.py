@@ -247,7 +247,7 @@ async def test_join_shows_description(session, state):
 
     await start(msg, state, SimpleNamespace(args=game.code), session)
 
-    assert any("Вступаешь в «Игра»\n📝 обмен 28.12" in a for a in msg.answers)
+    assert any("Вступаешь в <b>«Игра»</b>\n📝 обмен 28.12" in a for a in msg.answers)
 
 
 async def test_draw_dm_has_description(session):

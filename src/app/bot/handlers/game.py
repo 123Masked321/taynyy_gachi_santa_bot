@@ -31,6 +31,7 @@ from src.app.bot.messages import (
     games_list_text,
     invite_share_url,
     invite_text,
+    join_intro_text,
     participants_text,
     receiver_text,
     wish_screen_text,
@@ -226,7 +227,7 @@ async def owner_join_cb(callback: CallbackQuery, state: FSMContext, session: Asy
     await callback.answer()
     default = (callback.from_user.full_name or "Санта").strip()
     await callback.message.answer(
-        f"Вступаешь в «{escape(dto.name)}»\n\n"
+        f"{join_intro_text(dto.name, dto.description)}\n\n"
         f"Введи как ты будешь подписан:\n"
         f"По умолчанию (отправь «-»): {escape(default)}"
     )

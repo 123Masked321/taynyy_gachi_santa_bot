@@ -177,8 +177,8 @@ def test_draw_dm_contains_description():
 def test_join_intro_text():
     from src.app.bot.messages import join_intro_text
 
-    assert join_intro_text("<Офис>", "обмен 28.12") == "Вступаешь в «&lt;Офис&gt;»\n📝 обмен 28.12"
-    assert join_intro_text("Офис", None) == "Вступаешь в «Офис»"
+    assert join_intro_text("<Офис>", "обмен 28.12") == "Вступаешь в <b>«&lt;Офис&gt;»</b>\n📝 обмен 28.12"
+    assert join_intro_text("Офис", None) == "Вступаешь в <b>«Офис»</b>"
 
 
 def test_description_prompt_text():

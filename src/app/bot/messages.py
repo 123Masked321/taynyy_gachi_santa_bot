@@ -35,12 +35,13 @@ def game_info_text(dto: GameInfoDTO, invite_link: str) -> str:
     status_line = "🎲 Жеребьёвка проведена — подарки в пути!" if drawn else "⏳ Жеребьёвка впереди"
     status_title = STATUS_TITLES.get(dto.status, dto.status)
 
+    # Описание — сразу под названием, всё остальное — ниже через пустую строку.
     return (
-        f"<b>🎄 {escape(dto.name)}</b>\n"
+        f"<b>🎄 {escape(dto.name)}</b>{description_block(dto.description)}\n\n"
         f"🔑 Код: <code>{escape(dto.code)}</code>\n"
         f"📌 {status_line} ({escape(status_title)})\n"
         f"👥 Участников: <b>{dto.participants}</b>\n"
-        f"💰 Бюджет подарка: <b>{escape(dto.money)}</b>{description_block(dto.description)}\n"
+        f"💰 Бюджет подарка: <b>{escape(dto.money)}</b>\n"
         f"🔗 Приглашение: {escape(invite_link)}"
     )
 
@@ -82,6 +83,7 @@ def wish_block(wishes: list[str], budget: int = WISH_RENDER_BUDGET) -> str:
 
 
 def description_block(description: str | None) -> str:
+    """Строка описания с переносом в начале ("" — описания нет); ставится сразу после предыдущей строки."""
     return f"\n📝 {escape(description)}" if description else ""
 
 

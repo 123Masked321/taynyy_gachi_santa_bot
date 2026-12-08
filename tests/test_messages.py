@@ -159,9 +159,13 @@ def test_game_info_with_and_without_description():
     base = dict(id=1, name="Игра", code="C", status="open", participants=3, money="1000", owner_id=1)
     without = game_info_text(GameInfoDTO(**base), "https://t.me/b?start=C")
     assert "📝" not in without
+    # Без описания: название, пустая строка, дальше остальное (без лишних пустых строк).
+    assert without.startswith("<b>🎄 Игра</b>\n\n🔑 Код:")
 
     with_desc = game_info_text(GameInfoDTO(**base, description="обмен <28.12>"), "https://t.me/b?start=C")
-    assert "Бюджет подарка: <b>1000</b>\n📝 обмен &lt;28.12&gt;" in with_desc
+    # Описание сразу под названием, остальное — через пустую строку.
+    assert with_desc.startswith("<b>🎄 Игра</b>\n📝 обмен &lt;28.12&gt;\n\n🔑 Код:")
+    assert "💰 Бюджет подарка: <b>1000</b>\n🔗" in with_desc
 
 
 def test_draw_dm_contains_description():

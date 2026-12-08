@@ -31,18 +31,22 @@ def games_list_text(has_games: bool) -> str:
 
 
 def game_info_text(dto: GameInfoDTO, invite_link: str) -> str:
-    drawn = dto.status == STATUS_DRAWN
-    status_line = "🎲 Жеребьёвка проведена — подарки в пути!" if drawn else "⏳ Жеребьёвка впереди"
-    status_title = STATUS_TITLES.get(dto.status, dto.status)
+    if dto.status == STATUS_DRAWN:
+        status_line = "🎲 Жеребьёвка проведена — подарки в пути!"
+    else:
+        # До жеребьёвки в скобках — открыт ли набор (после неё это уже не важно).
+        status_line = f"⏳ Жеребьёвка впереди ({escape(STATUS_TITLES.get(dto.status, dto.status))})"
+    # Ссылка-приглашение — только пока по ней можно вступить.
+    invite_line = f"\n🔗 Приглашение: {escape(invite_link)}" if dto.status == STATUS_OPEN else ""
 
     # Описание — сразу под названием, всё остальное — ниже через пустую строку.
     return (
         f"<b>🎄 {escape(dto.name)}</b>{description_block(dto.description)}\n\n"
         f"🔑 Код: <code>{escape(dto.code)}</code>\n"
-        f"📌 {status_line} ({escape(status_title)})\n"
+        f"📌 {status_line}\n"
         f"👥 Участников: <b>{dto.participants}</b>\n"
-        f"💰 Бюджет подарка: <b>{escape(dto.money)}</b>\n"
-        f"🔗 Приглашение: {escape(invite_link)}"
+        f"💰 Бюджет подарка: <b>{escape(dto.money)}</b>"
+        f"{invite_line}"
     )
 
 

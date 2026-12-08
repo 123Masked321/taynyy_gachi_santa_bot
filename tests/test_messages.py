@@ -308,3 +308,25 @@ def test_invite_share_url_spaces_and_arrow():
     assert "🎄 Офис 2026" in text
     # Telegram ставит ссылку над текстом — стрелка должна смотреть вверх.
     assert "👆" in text and "👇" not in text
+
+
+def test_game_screen_status_and_invite_link_by_state():
+    from src.app.bot.messages import game_info_text
+    from src.app.services.game_service import GameInfoDTO
+
+    link = "https://t.me/b?start=C"
+    base = dict(id=1, name="Игра", code="C", participants=3, money="1000", owner_id=1)
+
+    opened = game_info_text(GameInfoDTO(**base, status="open"), link)
+    assert "📌 ⏳ Жеребьёвка впереди (набор открыт)" in opened
+    assert opened.endswith(f"🔗 Приглашение: {link}")
+
+    locked = game_info_text(GameInfoDTO(**base, status="locked"), link)
+    assert "📌 ⏳ Жеребьёвка впереди (набор закрыт)" in locked
+    assert "Приглашение" not in locked and link not in locked
+
+    drawn = game_info_text(GameInfoDTO(**base, status="drawn"), link)
+    assert "📌 🎲 Жеребьёвка проведена — подарки в пути!\n" in drawn
+    assert "(подарки распределены)" not in drawn
+    assert "Приглашение" not in drawn and link not in drawn
+    assert drawn.endswith("💰 Бюджет подарка: <b>1000</b>")

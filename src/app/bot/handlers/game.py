@@ -83,7 +83,7 @@ async def game_screen(bot, session: AsyncSession, game_id: int, tg_id: int) -> d
         return None
     is_owner, is_participant = roles
     return {
-        "text": game_info_text(dto, await create_start_link(bot, dto.code)),
+        "text": game_info_text(dto),
         "reply_markup": game_keyboard(dto.id, is_owner=is_owner, is_participant=is_participant, status=dto.status),
         "disable_web_page_preview": True,
     }
@@ -274,7 +274,7 @@ async def _finish_create(
     await state.clear()
 
     screen = await game_screen(bot, session, game.id, tg_id)
-    screen["text"] = "🎉 Игра создана! Отправь участникам ссылку ниже.\n\n" + screen["text"]
+    screen["text"] = "🎉 Игра создана! Чтобы позвать участников, жми «📨 Приглашение» 👇\n\n" + screen["text"]
     await message.answer(**screen)
 
 

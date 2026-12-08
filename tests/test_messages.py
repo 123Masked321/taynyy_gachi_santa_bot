@@ -157,15 +157,15 @@ def test_game_info_with_and_without_description():
     from src.app.services.game_service import GameInfoDTO
 
     base = dict(id=1, name="Игра", code="C", status="open", participants=3, money="1000", owner_id=1)
-    without = game_info_text(GameInfoDTO(**base), "https://t.me/b?start=C")
+    without = game_info_text(GameInfoDTO(**base))
     assert "📝" not in without
     # Без описания: название, пустая строка, дальше остальное (без лишних пустых строк).
     assert without.startswith("<b>🎄 Игра</b>\n\n🔑 Код:")
 
-    with_desc = game_info_text(GameInfoDTO(**base, description="обмен <28.12>"), "https://t.me/b?start=C")
+    with_desc = game_info_text(GameInfoDTO(**base, description="обмен <28.12>"))
     # Описание сразу под названием, остальное — через пустую строку.
     assert with_desc.startswith("<b>🎄 Игра</b>\n📝 обмен &lt;28.12&gt;\n\n🔑 Код:")
-    assert "💰 Бюджет подарка: <b>1000</b>\n🔗" in with_desc
+    assert with_desc.endswith("💰 Бюджет подарка: <b>1000</b>")
 
 
 def test_draw_dm_contains_description():
@@ -314,19 +314,21 @@ def test_game_screen_status_and_invite_link_by_state():
     from src.app.bot.messages import game_info_text
     from src.app.services.game_service import GameInfoDTO
 
-    link = "https://t.me/b?start=C"
     base = dict(id=1, name="Игра", code="C", participants=3, money="1000", owner_id=1)
 
-    opened = game_info_text(GameInfoDTO(**base, status="open"), link)
+    # Ссылки на экране нет ни в каком состоянии — приглашают кнопкой «📨 Приглашение».
+    opened = game_info_text(GameInfoDTO(**base, status="open"))
     assert "📌 ⏳ Жеребьёвка впереди (набор открыт)" in opened
-    assert opened.endswith(f"🔗 Приглашение: {link}")
+    assert opened.endswith("💰 Бюджет подарка: <b>1000</b>")
 
-    locked = game_info_text(GameInfoDTO(**base, status="locked"), link)
+    locked = game_info_text(GameInfoDTO(**base, status="locked"))
     assert "📌 ⏳ Жеребьёвка впереди (набор закрыт)" in locked
-    assert "Приглашение" not in locked and link not in locked
+    assert locked.endswith("💰 Бюджет подарка: <b>1000</b>")
 
-    drawn = game_info_text(GameInfoDTO(**base, status="drawn"), link)
+    drawn = game_info_text(GameInfoDTO(**base, status="drawn"))
     assert "📌 🎲 Жеребьёвка проведена — подарки в пути!\n" in drawn
     assert "(подарки распределены)" not in drawn
-    assert "Приглашение" not in drawn and link not in drawn
     assert drawn.endswith("💰 Бюджет подарка: <b>1000</b>")
+
+    for text in (opened, locked, drawn):
+        assert "Приглашение" not in text and "https://" not in text

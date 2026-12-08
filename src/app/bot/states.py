@@ -23,3 +23,9 @@ class KickInput(StatesGroup):
     """Создатель вводит номера участников, которых выгнать; в данных — game_id, player_ids, kick_ids."""
 
     waiting = State()
+
+
+class MoneyInput(StatesGroup):
+    """Создатель вводит новый бюджет игры; в данных — game_id."""
+
+    waiting = State()

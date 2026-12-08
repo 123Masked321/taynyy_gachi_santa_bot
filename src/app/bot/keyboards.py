@@ -33,6 +33,8 @@ def game_keyboard(game_id: int, *, is_owner: bool, is_participant: bool, status:
             else:
                 kb.button(text="🔓 Открыть группу", callback_data=f"unlock_{game_id}")
             kb.button(text="🎲 Распределить подарки", callback_data=f"draw_{game_id}")
+            # Бюджет — только до жеребьёвки: после неё Санты уже получили его в письме.
+            kb.button(text="💰 Бюджет", callback_data=f"money_{game_id}")
         kb.button(text="📝 Описание", callback_data=f"desc_{game_id}")
         kb.button(text="Удалить группу", callback_data=f"drop_{game_id}")
 
@@ -50,10 +52,15 @@ def participants_keyboard(game_id: int, can_kick: bool) -> InlineKeyboardMarkup:
     return kb.as_markup()
 
 
-def kick_prompt_keyboard(game_id: int) -> InlineKeyboardMarkup:
+def cancel_keyboard(game_id: int) -> InlineKeyboardMarkup:
+    """«Отмена» — вернуться на экран игры (game_cb закрывает открытый ввод)."""
     kb = InlineKeyboardBuilder()
     kb.button(text="Отмена", callback_data=f"game_{game_id}")
     return kb.as_markup()
+
+
+def kick_prompt_keyboard(game_id: int) -> InlineKeyboardMarkup:
+    return cancel_keyboard(game_id)
 
 
 def description_skip_keyboard() -> InlineKeyboardMarkup:

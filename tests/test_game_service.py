@@ -95,3 +95,31 @@ async def test_owner_join_refusals(session):
 
     drawn = await make_game(session, owner_id=100, status="drawn")
     assert (await serv.owner_join(drawn.id, 100, "я")).reason == "drawn"
+
+
+async def test_set_money(session):
+    from src.app.services.game_service import MAX_MONEY_LEN
+
+    assert MAX_MONEY_LEN == 100
+    game = await make_game(session, owner_id=100)
+    await add_player(session, game, 1)
+    serv = GameService(session)
+
+    assert await serv.set_money(game.id, 100, "  до 50$  ") == "ok"
+    assert (await serv.get_game_info_by_id(game.id)).money == "до 50$"
+
+    assert await serv.set_money(game.id, 1, "1") == "forbidden"
+    assert await serv.set_money(424242, 100, "1") == "not_found"
+    assert await serv.set_money(game.id, 100, "   ") == "empty"
+    assert await serv.set_money(game.id, 100, "x" * 101) == "too_long"
+    assert (await serv.get_game_info_by_id(game.id)).money == "до 50$"
+
+
+async def test_set_money_locked_ok_drawn_refused(session):
+    serv = GameService(session)
+    locked = await make_game(session, owner_id=100, status="locked")
+    assert await serv.set_money(locked.id, 100, "200") == "ok"
+
+    drawn = await make_game(session, owner_id=100, status="drawn")
+    assert await serv.set_money(drawn.id, 100, "200") == "drawn"
+    assert (await serv.get_game_info_by_id(drawn.id)).money == "1000"

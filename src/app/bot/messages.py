@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from html import escape
+from urllib.parse import quote, urlencode
 
 from src.app.db.models import Player
 from src.app.services.game_service import GameInfoDTO, STATUS_DRAWN, STATUS_LOCKED, STATUS_OPEN
@@ -131,3 +132,78 @@ def wish_screen_text(wishes: list[str]) -> str:
         "Пришли сообщение — добавлю (каждая строка — отдельный пункт). "
         "Убрать — кнопки ❌, закончить — «✅ Готово»."
     )
+
+
+# ---------- приглашение ----------
+
+INVITE_HEAD = "🎅 Зову тебя в Тайного Санту!"
+INVITE_TAIL = "Жми, чтобы вступить 👇"
+# В «Отправить друзьям» Telegram ставит ссылку НАД текстом — стрелка вверх.
+INVITE_SHARE_TAIL = "👆 Жми на ссылку, чтобы вступить"
+# Текст для кнопки «Отправить друзьям» едет внутри ссылки t.me/share — держим его коротким.
+# Считаем и символы текста, и итоговую длину ссылки: эмодзи в URL раздуваются до 12 символов.
+INVITE_SHARE_TEXT_LIMIT = 280
+INVITE_SHARE_URL_LIMIT = 2048
+
+
+def invite_text(game_name: str, money: str, description: str | None, link: str) -> str:
+    """Готовое сообщение-приглашение: переслать или скопировать целиком."""
+    desc = f"\n📝 {escape(description)}" if description else ""
+    return (
+        f"{INVITE_HEAD}\n\n"
+        f"🎄 <b>{escape(game_name)}</b>\n"
+        f"💰 Бюджет: {escape(money)}{desc}\n\n"
+        f"{INVITE_TAIL}\n{link}"
+    )
+
+
+def _share_url(link: str, text: str) -> str:
+    # quote (а не quote_plus): пробелы как %20 — «+» некоторые клиенты показывают буквально.
+    return "https://t.me/share/url?" + urlencode({"url": link, "text": text}, quote_via=quote)
+
+
+def _shorten(s: str, n: int) -> str:
+    return s if len(s) <= n else s[: max(n - 1, 0)].rstrip() + "…"
+
+
+def _share_text(name: str, money: str, description: str | None) -> str:
+    body = f"{INVITE_HEAD}\n\n🎄 {name}\n💰 Бюджет: {money}"
+    if description:
+        body += f"\n📝 {description}"
+    return f"{body}\n\n{INVITE_SHARE_TAIL}"
+
+
+def _longest_fitting(build, max_n: int, fits) -> str | None:
+    """Самый длинный вариант build(n), n ∈ [2, max_n], который проходит fits (бинпоиск)."""
+    best, lo, hi = None, 2, max_n
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        candidate = build(mid)
+        if fits(candidate):
+            best, lo = candidate, mid + 1
+        else:
+            hi = mid - 1
+    return best
+
+
+def invite_share_url(game_name: str, money: str, description: str | None, link: str) -> str:
+    """Ссылка t.me/share: Telegram откроет выбор чата с готовым текстом (обычный текст, без HTML).
+
+    Не влезает в лимиты — сначала сокращаем описание, потом убираем его, потом сокращаем
+    название и бюджет.
+    """
+    def fits(text: str) -> bool:
+        return len(text) <= INVITE_SHARE_TEXT_LIMIT and len(_share_url(link, text)) <= INVITE_SHARE_URL_LIMIT
+
+    text = _share_text(game_name, money, description)
+    if not fits(text) and description:
+        text = _longest_fitting(
+            lambda n: _share_text(game_name, money, _shorten(description, n)), len(description), fits
+        ) or _share_text(game_name, money, None)
+    if not fits(text):
+        text = _longest_fitting(
+            lambda n: _share_text(_shorten(game_name, n), _shorten(money, n), None),
+            max(len(game_name), len(money)),
+            fits,
+        ) or _share_text("…", "…", None)
+    return _share_url(link, text)

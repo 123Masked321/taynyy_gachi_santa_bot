@@ -16,6 +16,9 @@ def game_keyboard(game_id: int, *, is_owner: bool, is_participant: bool, status:
     drawn = status == STATUS_DRAWN
 
     kb.button(text="Список участников", callback_data=f"plist_{game_id}")
+    if status == STATUS_OPEN:
+        # Звать людей имеет смысл, только пока набор открыт.
+        kb.button(text="📨 Приглашение", callback_data=f"invite_{game_id}")
 
     if is_owner and not is_participant and not drawn:
         kb.button(text="➕ Участвовать", callback_data=f"ojoin_{game_id}")
@@ -40,6 +43,12 @@ def game_keyboard(game_id: int, *, is_owner: bool, is_participant: bool, status:
 
     kb.button(text=GAMES_TEXT, callback_data="games")
     kb.adjust(1)
+    return kb.as_markup()
+
+
+def invite_keyboard(share_url: str) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    kb.button(text="📤 Отправить друзьям", url=share_url)
     return kb.as_markup()
 
 

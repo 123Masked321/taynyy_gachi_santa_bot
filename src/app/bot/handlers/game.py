@@ -19,6 +19,7 @@ from src.app.bot.keyboards import (
     game_keyboard,
     games_back_keyboard,
     games_list_keyboard,
+    invite_keyboard,
     kick_prompt_keyboard,
     open_game_keyboard,
     participants_keyboard,
@@ -28,6 +29,8 @@ from src.app.bot.messages import (
     description_prompt_text,
     game_info_text,
     games_list_text,
+    invite_share_url,
+    invite_text,
     participants_text,
     receiver_text,
     wish_screen_text,
@@ -36,7 +39,7 @@ from src.app.bot.states import DescInput, KickInput, MoneyInput, StartRegistrati
 from src.app.db.models import Game, Wish
 from src.app.db.repos.player_repo import PlayerRepo
 from src.app.services.assignment_service import AssignmentService
-from src.app.services.game_service import MAX_DESCRIPTION_LEN, MAX_MONEY_LEN, STATUS_DRAWN, GameService
+from src.app.services.game_service import MAX_DESCRIPTION_LEN, MAX_MONEY_LEN, STATUS_DRAWN, STATUS_OPEN, GameService
 from src.app.services.player_service import MAX_WISH_LEN, MAX_WISHES, MAX_WISHES_TOTAL_LEN, PlayerService
 from src.app.utils.kick import parse_kick_numbers
 
@@ -172,6 +175,27 @@ async def game_cb(callback: CallbackQuery, state: FSMContext, session: AsyncSess
 @game_router.callback_query(F.data.startswith("back_"))
 async def back_cb(callback: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
     await game_cb(callback, state, session)
+
+
+@game_router.callback_query(F.data.startswith("invite_"))
+async def invite_cb(callback: CallbackQuery, session: AsyncSession) -> None:
+    """Готовое сообщение-приглашение (название, бюджет, описание, ссылка) + «📤 Отправить друзьям»."""
+    game_id = parse_game_id(callback)
+    serv = GameService(session)
+    if not game_id or not await serv.can_view(game_id, callback.from_user.id):
+        await callback.answer("Игра не найдена", show_alert=True)
+        return
+    dto = await serv.get_game_info_by_id(game_id)
+    if dto.status != STATUS_OPEN:
+        await callback.answer("Набор закрыт — приглашать некого", show_alert=True)
+        return
+
+    link = await create_start_link(callback.bot, dto.code)
+    await callback.answer()
+    await callback.message.answer(
+        invite_text(dto.name, dto.money, dto.description, link),
+        reply_markup=invite_keyboard(invite_share_url(dto.name, dto.money, dto.description, link)),
+    )
 
 
 @game_router.callback_query(F.data.startswith("ojoin_"))

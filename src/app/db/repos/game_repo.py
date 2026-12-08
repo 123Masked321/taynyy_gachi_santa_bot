@@ -43,6 +43,10 @@ class GameRepo:
         res = await self.session.execute(select(Game.money).where(Game.id == game_id))
         return res.scalar_one_or_none()
 
+    async def set_money(self, game_id: int, money: str) -> None:
+        await self.session.execute(update(Game).where(Game.id == game_id).values(money=money))
+        await self.session.commit()
+
     async def set_description(self, game_id: int, description: str | None) -> None:
         await self.session.execute(update(Game).where(Game.id == game_id).values(description=description))
         await self.session.commit()

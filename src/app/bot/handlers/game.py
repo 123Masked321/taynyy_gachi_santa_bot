@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.app.bot.keyboards import (
     back_keyboard,
+    cancel_keyboard,
     confirm_keyboard,
     description_edit_keyboard,
     description_skip_keyboard,
@@ -31,11 +32,11 @@ from src.app.bot.messages import (
     receiver_text,
     wish_screen_text,
 )
-from src.app.bot.states import DescInput, KickInput, StartRegistration, WishInput
+from src.app.bot.states import DescInput, KickInput, MoneyInput, StartRegistration, WishInput
 from src.app.db.models import Game, Wish
 from src.app.db.repos.player_repo import PlayerRepo
 from src.app.services.assignment_service import AssignmentService
-from src.app.services.game_service import MAX_DESCRIPTION_LEN, STATUS_DRAWN, GameService
+from src.app.services.game_service import MAX_DESCRIPTION_LEN, MAX_MONEY_LEN, STATUS_DRAWN, GameService
 from src.app.services.player_service import MAX_WISH_LEN, MAX_WISHES, MAX_WISHES_TOTAL_LEN, PlayerService
 from src.app.utils.kick import parse_kick_numbers
 
@@ -131,7 +132,7 @@ async def close_side_dialogs(event: Message | CallbackQuery, state: FSMContext, 
     """Уход на список игр / экран игры закрывает экран пожеланий (как «Готово») и ввод описания:
     иначе следующее случайное сообщение молча стало бы пожеланием или описанием."""
     await finish_wish_session(event, state, session)
-    if await state.get_state() in (DescInput.waiting.state, KickInput.waiting.state):
+    if await state.get_state() in (DescInput.waiting.state, KickInput.waiting.state, MoneyInput.waiting.state):
         await state.clear()
 
 
@@ -269,6 +270,58 @@ async def create_skip_description_cb(callback: CallbackQuery, state: FSMContext,
         return
     await callback.message.edit_reply_markup(reply_markup=None)
     await _finish_create(callback.message, callback.bot, callback.from_user.id, state, session, None)
+
+
+# ---------- бюджет ----------
+
+MONEY_DRAWN = "Подарки уже распределены — бюджет менять нельзя"
+
+
+@game_router.callback_query(F.data.startswith("money_"))
+async def money_cb(callback: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
+    dto = await _owned_game_or_alert(callback, session, parse_game_id(callback))
+    if not dto:
+        return
+    if dto.status == STATUS_DRAWN:
+        await callback.answer(MONEY_DRAWN, show_alert=True)
+        return
+
+    await close_side_dialogs(callback, state, session)
+    await state.clear()
+    await state.set_state(MoneyInput.waiting)
+    await state.update_data(game_id=dto.id)
+    await callback.answer()
+    await callback.message.answer(
+        f"💰 Сейчас: <b>{escape(dto.money)}</b>\n\n"
+        f"Пришли новый бюджет подарка одним сообщением (до {MAX_MONEY_LEN} символов).",
+        reply_markup=cancel_keyboard(dto.id),
+    )
+
+
+@game_router.message(PLAIN_TEXT, StateFilter(MoneyInput.waiting))
+async def money_input(message: Message, state: FSMContext, session: AsyncSession) -> None:
+    game_id = (await state.get_data()).get("game_id")
+    reason = await GameService(session).set_money(game_id, message.from_user.id, message.text)
+
+    if reason == "too_long":
+        await message.answer(f"Бюджет — до {MAX_MONEY_LEN} символов. Сократи и пришли снова:")
+        return
+    if reason == "empty":
+        await message.answer("Пришли бюджет текстом, например: «300» или «до 50$»")
+        return
+    await state.clear()
+    if reason != "ok":
+        await message.answer({**OWNER_ERRORS, "drawn": MONEY_DRAWN}.get(reason, "Не получилось сохранить бюджет"))
+        return
+
+    screen = await game_screen(message.bot, session, game_id, message.from_user.id)
+    if screen:
+        await message.answer(**screen)
+
+
+@game_router.message(~F.text.startswith("/"), StateFilter(MoneyInput.waiting))
+async def money_input_not_text(message: Message) -> None:
+    await message.answer("Пришли бюджет текстом 🙏")
 
 
 # ---------- описание игры ----------

@@ -12,6 +12,7 @@ STATUS_LOCKED = "locked"
 STATUS_DRAWN = "drawn"
 
 MAX_DESCRIPTION_LEN = 1000
+MAX_MONEY_LEN = 100
 
 
 @dataclass(frozen=True)
@@ -45,6 +46,21 @@ class GameService:
             game_name, money, game_code, owner_id, description=_clean_description(description)
         )
         return game
+
+    async def set_money(self, game_id: int, tg_id: int, text: str | None) -> str:
+        """Бюджет меняет только создатель и только до жеребьёвки (Санты получают его в письме)."""
+        reason, game = await self._get_owned_game(game_id, tg_id)
+        if not game:
+            return reason
+        if game.status == STATUS_DRAWN:
+            return "drawn"
+        money = (text or "").strip()
+        if not money:
+            return "empty"
+        if len(money) > MAX_MONEY_LEN:
+            return "too_long"
+        await GameRepo(self.session).set_money(game_id, money)
+        return "ok"
 
     async def set_description(self, game_id: int, tg_id: int, text: str | None) -> str:
         """Менять описание может только создатель. None/пустое — удалить описание."""

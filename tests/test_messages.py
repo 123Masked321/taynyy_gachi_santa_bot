@@ -72,10 +72,10 @@ def kb_callbacks(**kwargs) -> list[str]:
 
 def test_game_keyboard_owner_only():
     assert kb_callbacks(is_owner=True, is_participant=False, status="open") == [
-        "plist_1", "ojoin_1", "lock_1", "draw_1", "desc_1", "drop_1", "games",
+        "plist_1", "ojoin_1", "lock_1", "draw_1", "money_1", "desc_1", "drop_1", "games",
     ]
     assert kb_callbacks(is_owner=True, is_participant=False, status="locked") == [
-        "plist_1", "ojoin_1", "unlock_1", "draw_1", "desc_1", "drop_1", "games",
+        "plist_1", "ojoin_1", "unlock_1", "draw_1", "money_1", "desc_1", "drop_1", "games",
     ]
     assert kb_callbacks(is_owner=True, is_participant=False, status="drawn") == ["plist_1", "desc_1", "drop_1", "games"]
 
@@ -91,7 +91,7 @@ def test_game_keyboard_participant_only():
 
 def test_game_keyboard_owner_participant():
     assert kb_callbacks(is_owner=True, is_participant=True, status="open") == [
-        "plist_1", "my_1", "wish_1", "leave_1", "lock_1", "draw_1", "desc_1", "drop_1", "games",
+        "plist_1", "my_1", "wish_1", "leave_1", "lock_1", "draw_1", "money_1", "desc_1", "drop_1", "games",
     ]
     assert buttons(game_keyboard(1, is_owner=True, is_participant=True, status="open"))[-1] == (
         "⬅️ К списку игр", "games",
@@ -220,3 +220,11 @@ def test_participants_keyboard():
     assert buttons(participants_keyboard(4, can_kick=True)) == [("🚫 Выгнать", "kick_4"), ("⬅️ К игре", "back_4")]
     assert buttons(participants_keyboard(4, can_kick=False)) == [("⬅️ К игре", "back_4")]
     assert buttons(kick_prompt_keyboard(4)) == [("Отмена", "game_4")]
+
+
+def test_owner_budget_button():
+    budget = ("💰 Бюджет", "money_1")
+    for status in ("open", "locked"):
+        assert budget in buttons(game_keyboard(1, is_owner=True, is_participant=False, status=status))
+    assert budget not in buttons(game_keyboard(1, is_owner=True, is_participant=False, status="drawn"))
+    assert budget not in buttons(game_keyboard(1, is_owner=False, is_participant=True, status="open"))

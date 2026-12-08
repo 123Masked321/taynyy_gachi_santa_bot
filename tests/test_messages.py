@@ -252,62 +252,29 @@ def test_invite_text():
     assert "📝" not in invite_text("Офис", "300", None, "https://t.me/b?start=C")
 
 
-def test_invite_share_url_and_keyboard():
-    from urllib.parse import parse_qs, urlparse
+def test_invite_card_text_full_and_escaped():
+    from src.app.bot.messages import invite_card_text
 
+    text = invite_card_text("<Офис>", "до 50$", "о" * 1000)
+    assert text.startswith("🎅 Зову тебя в Тайного Санту!\n\n🎄 <b>&lt;Офис&gt;</b>\n💰 Бюджет: до 50$\n📝 ")
+    assert "о" * 1000 in text  # описание целиком, без обрезки
+    assert "https://" not in text  # ссылка — кнопкой «Вступить», не текстом
+    assert "📝" not in invite_card_text("Офис", "300", None)
+
+
+def test_invite_keyboard_shares_via_inline_mode():
     from src.app.bot.keyboards import invite_keyboard
-    from src.app.bot.messages import INVITE_SHARE_TEXT_LIMIT, invite_share_url
 
-    link = "https://t.me/b?start=C"
-    url = invite_share_url("<Офис>", "300", "о" * 1000, link)
-    assert url.startswith("https://t.me/share/url?")
-    query = parse_qs(urlparse(url).query)
-    assert query["url"] == [link]
-    text = query["text"][0]
-    assert "🎄 <Офис>" in text and "💰 Бюджет: 300" in text and "&lt;" not in text
-    assert len(text) <= INVITE_SHARE_TEXT_LIMIT and "…" in text
-
-    short = parse_qs(urlparse(invite_share_url("Офис", "300", "обмен 28.12", link)).query)["text"][0]
-    assert "📝 обмен 28.12" in short and "…" not in short
-
-    kb = invite_keyboard(url)
-    assert [(b.text, b.url) for row in kb.inline_keyboard for b in row] == [("📤 Отправить друзьям", url)]
+    button = invite_keyboard("M4CE34SJ").inline_keyboard[0][0]
+    assert button.text == "📤 Отправить друзьям"
+    assert button.switch_inline_query == "M4CE34SJ"
 
 
-def test_invite_share_url_worst_case_length():
-    from src.app.bot.messages import invite_share_url
+def test_join_keyboard():
+    from src.app.bot.keyboards import join_keyboard
 
-    url = invite_share_url("Н" * 100, "₽" * 100, "о" * 1000, "https://t.me/taynyy_gachi_santa_bot?start=M4CE34SJ")
-    assert len(url) <= 2048
-
-
-def test_invite_share_url_emoji_worst_cases():
-    from urllib.parse import parse_qs, urlparse
-
-    from src.app.bot.messages import invite_share_url
-
-    link = "https://t.me/taynyy_gachi_santa_bot?start=M4CE34SJ"
-    for name, money, desc in (
-        ("Н" * 100, "₽" * 100, "🎁" * 1000),
-        ("🎄" * 100, "💰" * 100, "🎁" * 1000),
-        ("🎄" * 100, "💰" * 100, None),
-    ):
-        url = invite_share_url(name, money, desc, link)
-        assert len(url) <= 2048, (name[:1], desc and desc[:1], len(url))
-        assert parse_qs(urlparse(url).query)["url"] == [link]
-
-
-def test_invite_share_url_spaces_and_arrow():
-    from urllib.parse import parse_qs, urlparse
-
-    from src.app.bot.messages import invite_share_url
-
-    url = invite_share_url("Офис 2026", "до 50$", "обмен 28.12", "https://t.me/b?start=C")
-    assert "+" not in url
-    text = parse_qs(urlparse(url).query)["text"][0]
-    assert "🎄 Офис 2026" in text
-    # Telegram ставит ссылку над текстом — стрелка должна смотреть вверх.
-    assert "👆" in text and "👇" not in text
+    button = join_keyboard("https://t.me/b?start=C").inline_keyboard[0][0]
+    assert (button.text, button.url) == ("🎅 Вступить в игру", "https://t.me/b?start=C")
 
 
 def test_game_screen_status_and_invite_link_by_state():

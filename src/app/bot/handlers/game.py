@@ -6,7 +6,13 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import StateFilter, Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import StatesGroup, State
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import (
+    CallbackQuery,
+    InlineQuery,
+    InlineQueryResultArticle,
+    InputTextMessageContent,
+    Message,
+)
 from aiogram.utils.deep_linking import create_start_link
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,6 +26,7 @@ from src.app.bot.keyboards import (
     games_back_keyboard,
     games_list_keyboard,
     invite_keyboard,
+    join_keyboard,
     kick_prompt_keyboard,
     open_game_keyboard,
     participants_keyboard,
@@ -29,7 +36,7 @@ from src.app.bot.messages import (
     description_prompt_text,
     game_info_text,
     games_list_text,
-    invite_share_url,
+    invite_card_text,
     invite_text,
     join_intro_text,
     participants_text,
@@ -38,6 +45,7 @@ from src.app.bot.messages import (
 )
 from src.app.bot.states import DescInput, KickInput, MoneyInput, StartRegistration, WishInput
 from src.app.db.models import Game, Wish
+from src.app.db.repos.game_repo import GameRepo
 from src.app.db.repos.player_repo import PlayerRepo
 from src.app.services.assignment_service import AssignmentService
 from src.app.services.game_service import MAX_DESCRIPTION_LEN, MAX_MONEY_LEN, STATUS_DRAWN, STATUS_OPEN, GameService
@@ -195,8 +203,35 @@ async def invite_cb(callback: CallbackQuery, session: AsyncSession) -> None:
     await callback.answer()
     await callback.message.answer(
         invite_text(dto.name, dto.money, dto.description, link),
-        reply_markup=invite_keyboard(invite_share_url(dto.name, dto.money, dto.description, link)),
+        reply_markup=invite_keyboard(dto.code),
     )
+
+
+@game_router.inline_query()
+async def invite_inline_query(inline_query: InlineQuery, session: AsyncSession) -> None:
+    """«@бот КОД» в любом чате → карточка с полным приглашением и кнопкой «Вступить в игру».
+
+    Код и так открывает вступление по ссылке, поэтому показывать игру по коду безопасно;
+    закрытые/разыгранные/несуществующие игры — пустой ответ.
+    """
+    code = (inline_query.query or "").strip()
+    game = await GameRepo(session).get_game_by_code(code) if code else None
+    if not game or game.status != STATUS_OPEN:
+        await inline_query.answer([], cache_time=0, is_personal=True)
+        return
+
+    link = await create_start_link(inline_query.bot, game.code)
+    result = InlineQueryResultArticle(
+        id=game.code,
+        title=f"🎅 Пригласить в «{game.name}»",
+        description=f"Бюджет: {game.money}",
+        input_message_content=InputTextMessageContent(
+            message_text=invite_card_text(game.name, game.money, game.description),
+            parse_mode="HTML",
+        ),
+        reply_markup=join_keyboard(link),
+    )
+    await inline_query.answer([result], cache_time=0, is_personal=True)
 
 
 @game_router.callback_query(F.data.startswith("ojoin_"))

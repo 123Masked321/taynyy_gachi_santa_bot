@@ -46,9 +46,17 @@ def game_keyboard(game_id: int, *, is_owner: bool, is_participant: bool, status:
     return kb.as_markup()
 
 
-def invite_keyboard(share_url: str) -> InlineKeyboardMarkup:
+def invite_keyboard(game_code: str) -> InlineKeyboardMarkup:
+    """«Отправить друзьям» через inline-режим: Telegram откроет выбор чата и подставит
+    «@бот КОД», бот предложит карточку с полным приглашением (invite_inline_query)."""
     kb = InlineKeyboardBuilder()
-    kb.button(text="📤 Отправить друзьям", url=share_url)
+    kb.button(text="📤 Отправить друзьям", switch_inline_query=game_code)
+    return kb.as_markup()
+
+
+def join_keyboard(link: str) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+    kb.button(text="🎅 Вступить в игру", url=link)
     return kb.as_markup()
 
 
